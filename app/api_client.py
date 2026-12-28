@@ -6,7 +6,7 @@ import re
 import time
 from http import HTTPStatus
 from typing import Any, Literal
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 from fastmcp.server.dependencies import get_http_request
@@ -295,31 +295,27 @@ def _parse_retry_after(header_value: str | None) -> int:
 # alias this server accepts on its own endpoint (see _resolve_eodhd_token_from_request).
 # uvicorn logs the request line with its query string, so ``POST /mcp?apikey=…`` would
 # otherwise put a usable key in the access log.
-_CREDENTIAL_PARAMS = frozenset({"api_token", "api_key", "apikey", "access_token", "token"})
-
-# Any ``name=value`` pair, whether the string is a bare URL or text that embeds one. The
-# name is matched loosely and classified afterwards, because Starlette decodes the query
-# before the server reads it while uvicorn logs the raw path: ``api%5Ftoken=…`` is a
-# working credential that a literal-name pattern would miss. The value ends at a query
-# separator or at the punctuation that surrounds a URL quoted inside a message.
-_PARAM_RE = re.compile(r"(?<![A-Za-z0-9_%.-])([A-Za-z0-9_%.-]{3,24})=([^&\s'\"<>()\[\]]+)")
+_CREDENTIAL_PARAMS = ("api_token", "api_key", "apikey", "access_token", "token")
 
 
-def _is_credential_param(name: str) -> bool:
-    """Classify a query parameter name, ignoring percent-encoding and dash/underscore."""
-    return unquote(name).lower().replace("-", "_") in _CREDENTIAL_PARAMS
+def _any_spelling(name: str) -> str:
+    """Starlette decodes the query before the server reads it while uvicorn logs the raw
+    path, so ``api%5Ftoken=…`` is a working credential too."""
+    return "".join("(?:[_-]|%5F|%2D)" if char == "_" else f"(?:{char}|%{ord(char):02X})" for char in name)
 
 
-def _carries_credential(text: str) -> bool:
-    return any(_is_credential_param(match.group(1)) for match in _PARAM_RE.finditer(text))
+# The name starts a word or follows an escaped "&" or "?": APIs write "\u0026" in JSON, and a
+# URL inside a URL has "%26". The value ends at a separator or at the punctuation around a URL.
+_CREDENTIAL_RE = re.compile(
+    rf"(?:(?<![A-Z0-9_%.-])|(?<=\\u0026)|(?<=\\x26)|(?<=%26)|(?<=%3F))"
+    rf"((?:{'|'.join(map(_any_spelling, _CREDENTIAL_PARAMS))})(?:=|%3D))[^&#\s'\"\\<>()\[\]]+",
+    re.IGNORECASE,
+)
 
 
 def _redact_url(text: str) -> str:
     """Strip credential values from a URL, or from any text that embeds one."""
-    return _PARAM_RE.sub(
-        lambda match: f"{match.group(1)}=***" if _is_credential_param(match.group(1)) else match.group(0),
-        text,
-    )
+    return _CREDENTIAL_RE.sub(r"\1***", text)
 
 
 class TokenRedactingFilter(logging.Filter):
@@ -331,7 +327,7 @@ class TokenRedactingFilter(logging.Filter):
     """
 
     def filter(self, record: logging.LogRecord) -> bool:
-        if isinstance(record.msg, str) and _carries_credential(record.msg):
+        if isinstance(record.msg, str) and _CREDENTIAL_RE.search(record.msg):
             # The credential sits in the format string itself (httpx logs
             # 'GET …?api_token=%s'), so redacting it would eat the placeholder: render the
             # message first, then drop the arguments.
@@ -369,7 +365,7 @@ class TokenRedactingFilter(logging.Filter):
             return
 
         rendered = logging.Formatter().formatException(record.exc_info)
-        if _carries_credential(rendered):
+        if _CREDENTIAL_RE.search(rendered):
             record.exc_text = _redact_url(rendered)
 
     @classmethod

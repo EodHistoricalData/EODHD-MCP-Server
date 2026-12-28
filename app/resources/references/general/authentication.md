@@ -54,7 +54,7 @@ After registration:
 **Token Format**:
 - Length: 16-32 characters
 - Contains: Alphanumeric characters and dots
-- Example: `demo` (demo token), `6123abc456def789.12345678` (real token)
+- Example: `demo` (demo token), `YOUR_API_TOKEN` (placeholder for your own token)
 
 ### Step 3: Secure Your Token
 
@@ -282,7 +282,7 @@ const apiToken = process.env.EODHD_API_TOKEN;
 
 ❌ **Bad**:
 ```python
-api_token = "6123abc456def789.12345678"  # Never do this!
+api_token = "YOUR_API_TOKEN"  # Never do this!
 ```
 
 ✅ **Good**:
@@ -389,10 +389,10 @@ def get_token():
 
 **Real example**:
 ```bash
-$ curl "https://eodhd.com/api/exchange-symbol-list/INDX?api_token=6372322e374f23.92183431&fmt=json"
+$ curl "https://eodhd.com/api/exchange-symbol-list/INDX?api_token=YOUR_API_TOKEN&fmt=json"
 Unauthenticated
 
-$ curl "https://eodhd.com/api/exchange-symbol-list/INDX?api_token=6372322e374f23.92183431&fmt=csv"
+$ curl "https://eodhd.com/api/exchange-symbol-list/INDX?api_token=YOUR_API_TOKEN&fmt=csv"
 Unauthenticated
 ```
 

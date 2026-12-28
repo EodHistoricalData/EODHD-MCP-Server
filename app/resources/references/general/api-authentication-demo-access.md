@@ -71,7 +71,7 @@ This guide covers authentication for **main REST API endpoints**, including:
 
 ### Production Token
 
-**Token Format**: Alphanumeric string (e.g., `65f3a2b1c4d5e6f7.89012345`)
+**Token Format**: Alphanumeric string (shown in these examples as `YOUR_API_TOKEN`)
 
 **Purpose**: Full production access to all markets and tickers
 
@@ -163,7 +163,7 @@ https://eodhd.com/api/eod/AAPL.US?api_token=demo&fmt=json
 https://eodhd.com/api/fundamentals/MSFT.US?api_token=demo
 
 # Production key - End-of-Day data
-https://eodhd.com/api/eod/IBM.US?api_token=65f3a2b1c4d5e6f7.89012345&fmt=json
+https://eodhd.com/api/eod/IBM.US?api_token=YOUR_API_TOKEN&fmt=json
 ```
 
 **Advantages**:
@@ -753,7 +753,7 @@ curl "https://eodhd.com/api/real-time/BTC-USD.CC?api_token=demo&fmt=json" | jq '
    api_token = "demo"
 
    # After (production)
-   api_token = "65f3a2b1c4d5e6f7.89012345"  # Your actual token
+   api_token = "YOUR_API_TOKEN"  # Your actual token
 
    # Better: Use environment variable
    import os
@@ -788,7 +788,7 @@ curl "https://eodhd.com/api/real-time/BTC-USD.CC?api_token=demo&fmt=json" | jq '
 **Never Hardcode Tokens**:
 ```python
 # ❌ Bad - Hardcoded token
-api_token = "65f3a2b1c4d5e6f7.89012345"
+api_token = "YOUR_API_TOKEN"
 
 # ✅ Good - Environment variable
 import os
@@ -804,7 +804,7 @@ with open("config.json") as f:
 **Use Environment Variables**:
 ```bash
 # .env file (add to .gitignore)
-EODHD_API_TOKEN=65f3a2b1c4d5e6f7.89012345
+EODHD_API_TOKEN=YOUR_API_TOKEN
 
 # Load in Python (using python-dotenv)
 from dotenv import load_dotenv
