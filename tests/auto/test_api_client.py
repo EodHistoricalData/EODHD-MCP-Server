@@ -49,6 +49,21 @@ class TestRedactUrl:
             "failed (https://eodhd.com/api/eod?api_token=***)"
         )
 
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("Not found: url=https://x.com/api?api_token=SECRET123&a=1", "url=https://x.com/api?api_token=***&a=1"),
+            ("reason=token=SECRET123 status=403", "reason=token=*** status=403"),
+            ("/api?a=1\\u0026api_token=SECRET123\\u0026b=2", "/api?a=1\\u0026api_token=***\\u0026b=2"),
+            ("/api?a=1\\x26api_token=SECRET123", "/api?a=1\\x26api_token=***"),
+            ("next=%2Fapi%3Fa%3D1%26api_token%3DSECRET123 HTTP/1.1", "%26api_token%3D*** HTTP/1.1"),
+            ("/mcp?%61%70%69%5F%74%6F%6B%65%6E=SECRET123", "/mcp?%61%70%69%5F%74%6F%6B%65%6E=***"),
+            ("https://x.com/api?api_token=SECRET123#details", "https://x.com/api?api_token=***#details"),
+        ],
+    )
+    def test_token_next_to_other_text(self, text, expected):
+        assert _redact_url(text).endswith(expected)
+
     def test_no_token_unchanged(self):
         url = "https://eodhd.com/api/exchanges-list/?fmt=json"
         assert _redact_url(url) == url
@@ -323,7 +338,6 @@ class TestMakeRequest:
         finally:
             _clear_connection_states()
             await close_client()
-
 
     @pytest.mark.asyncio
     @respx.mock
@@ -727,6 +741,14 @@ class TestSecretRedactionOnFailures:
         result = await self._request(Response(404, json=body), caplog)
         assert self.SECRET not in repr(result)
         assert "api_token=***" in repr(result)
+
+    @pytest.mark.asyncio
+    async def test_json_escaped_url_in_the_body_is_redacted(self, caplog):
+        """Some APIs write "&" as "\\u0026" in JSON; the raw body goes into the answer too."""
+        body = '{"message": "no route: https://eodhd.com/api/eod?fmt=json\\u0026api_token=' + self.SECRET + '"}'
+        result = await self._request(Response(404, text=body), caplog)
+        assert self.SECRET not in repr(result)
+        assert self.SECRET not in self._own_logs(caplog)
 
     @pytest.mark.parametrize(
         "param",
