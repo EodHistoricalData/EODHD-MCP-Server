@@ -1,5 +1,5 @@
 # EODHD MCP Server v1
-MCP server exposing 88 EODHD financial data API tools via HTTP, SSE, and stdio transports.
+MCP server exposing 95 EODHD financial data API tools via HTTP, SSE, and stdio transports.
 
 ## Stack
 Python 3.10+, FastMCP >=4.1.8,<4.2 (MCP 2026-07-28), httpx (async HTTP), Ruff, MyPy, pytest, Bandit, Semgrep, pip-audit
@@ -36,7 +36,7 @@ app/
   api_client.py       - shared async httpx client, retry, rate-limit, auth injection
   input_formatter.py  - input sanitisation, date coercion, URL helpers
   response_formatter.py - MCP EmbeddedResource formatting and API error raising
-  tools/              - 88 tool modules, each exports register(mcp)
+  tools/              - 95 tool modules, each exports register(mcp)
     __init__.py       - ALL_TOOLS list, register_all(mcp), safe dynamic import
   prompts/            - example workflows
   resources/          - markdown reference docs exposed as MCP resources
