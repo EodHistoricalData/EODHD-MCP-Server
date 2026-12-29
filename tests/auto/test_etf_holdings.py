@@ -17,8 +17,8 @@ from httpx import Response
 HOLDINGS_BODY = {
     "data": {
         "General": {"Code": "XLE", "Type": "ETF", "Exchange": "US", "Source": "nport", "Is_Complete": True},
-        "Holdings": {"XOM.US": {"Code": "XOM", "Name": "Exxon Mobil Corp", "Assets_%": 22.5}},
-        "Top_10_Holdings": {"XOM.US": {"Code": "XOM", "Name": "Exxon Mobil Corp", "Assets_%": 22.5}},
+        "Holdings": [{"Code": "XOM", "Name": "Exxon Mobil Corp", "Assets_%": 22.5}],
+        "Top_10_Holdings": [{"Code": "XOM", "Name": "Exxon Mobil Corp", "Assets_%": 22.5}],
         "Holdings_Count": 1,
         "Asset_Allocation": {},
         "Sector_Weights": {},
@@ -97,8 +97,7 @@ async def test_holdings_accepts_bare_ticker(mcp):
 
 @pytest.mark.asyncio
 @respx.mock
-async def test_holdings_empty_list_holdings_is_returned(mcp):
-    """A fund with no positions returns Holdings as [] rather than an object."""
+async def test_holdings_fund_without_positions_returns_empty_list(mcp):
     body = {"data": {**HOLDINGS_BODY["data"], "Holdings": [], "Holdings_Count": 0}, "meta": [], "links": []}
     respx.get(url__startswith="https://eodhd.com/api/etf/holdings/GAID").mock(return_value=Response(200, json=body))
 
@@ -218,7 +217,7 @@ async def test_tools_are_registered_read_only_with_beta_wording(mcp):
     tools = {t.name: t for t in await mcp.list_tools()}
 
     for name in ("get_etf_holdings", "get_etf_held_by"):
-        assert tools[name].annotations.readOnlyHint is True
+        assert tools[name].annotations.read_only_hint is True
         description = tools[name].description
         assert "Beta" in description
         assert "US-listed" in description

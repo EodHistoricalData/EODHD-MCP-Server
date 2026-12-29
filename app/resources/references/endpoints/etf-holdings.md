@@ -41,14 +41,16 @@ plans. The demo token works for `VTI`.
       "Issuer": "...", "Fund_Type": "etf", "Net_Assets": 0, "Report_Date": "YYYY-MM-DD",
       "Source": "nport", "Is_Complete": true, "Mapped_Weight_%": 0, "Filed_Positions_Count": 0
     },
-    "Holdings": {
-      "XOM.US": {
+    "Holdings": [
+      {
         "Code": "XOM", "Exchange": "US", "Name": "...", "Sector": "Energy", "Industry": "...",
         "Country": "United States", "Country_Code": "US", "Region": "North America",
-        "Assets_%": 0, "Shares": 0, "Value_USD": 0, "Contract_Code": null
+        "Assets_%": 0, "Shares": 0, "Value_USD": 0, "Contract_Code": null,
+        "Asset_Category": "EC", "Payoff_Profile": "Long", "Maturity_Date": null,
+        "Coupon_Rate": null, "Currency": "USD"
       }
-    },
-    "Top_10_Holdings": { "XOM.US": { "...": "same shape as Holdings" } },
+    ],
+    "Top_10_Holdings": [ { "...": "same shape as Holdings" } ],
     "Holdings_Count": 0,
     "Asset_Allocation": {
       "Cash": { "Long_%": 0, "Short_%": 0, "Net_Assets_%": 0 },
@@ -67,15 +69,18 @@ plans. The demo token works for `VTI`.
 ```
 
 Notes on fields:
-- `Holdings` is keyed by `CODE.EXCHANGE` (for example `NVDA.US`, `ASML.AS`). A position without a ticker gets
-  another opaque key, possibly with a `~` suffix. Treat keys as opaque.
-- `Code`, `Exchange`, `Sector`, `Industry`, `Region` and `Contract_Code` can be null. `Contract_Code`
-  identifies an option or other derivative contract.
+- `Holdings` and `Top_10_Holdings` are lists of positions, largest weight first. Find a listed position by
+  `Code` and `Exchange` (for example `NVDA` and `US`, `ASML` and `AS`).
+- In a position only `Assets_%`, `Shares` and `Value_USD` are always set; every other field can be null.
+  `Code` and `Exchange` are null when the position has no ticker.
+- `Contract_Code` identifies an option or other derivative contract. `Asset_Category` (for example `EC` common
+  equity, `DBT` debt), `Payoff_Profile` (`Long`, `Short`) and `Currency` are taken from the filing.
+  `Maturity_Date` and `Coupon_Rate` (percent) are set for debt positions.
 - `Assets_%` is the weight in percent. It can be negative, and the sum can be above or below 100.
-- For a fund with no positions, `Holdings` is an empty list `[]`, not an object.
+- For a fund with no positions, `Holdings` is an empty list `[]`.
 - `Holdings_Count` is the number of entries in `Holdings`. Lots of one security are summed, so it can be
   below `Filed_Positions_Count`.
-- `Mapped_Weight_%` is the share of the fund weight whose positions have a ticker.
+- `Mapped_Weight_%` is the share of the fund weight whose positions have a ticker. It can be null.
 - `Sector_Weights` and `World_Regions` cover equities only and can contain an `Unclassified` entry. They are
   empty objects for funds without equities (for example BND).
 - `Performance` is an object or null; each value is a number or null.
@@ -83,7 +88,7 @@ Notes on fields:
 ## Errors
 
 - 401: plain text `Unauthenticated` (missing or invalid token).
-- 403: plain text; the plan does not include the API.
+- 403: plain text; the plan does not include the API, or the demo token was used for a ticker other than `VTI`.
 - 404 JSON: `{"errors":[{"status":"404","title":"Symbol not found","code":"NOT_COVERED","detail":"..."}]}`.
   Codes: `FUND_NOT_FOUND` (unknown ticker or renamed fund), `NOT_COVERED` (for example gold or bitcoin ETPs,
   ETNs, some small funds), `NO_HOLDINGS_YET` (known fund with no N-PORT filing yet).

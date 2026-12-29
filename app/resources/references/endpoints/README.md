@@ -5,7 +5,7 @@ This folder contains one stub file per endpoint.
 ## Using `retrieve_description_by_id` for Endpoints
 
 - **Type**: `2` (Endpoints)
-- **ID range**: `1` to `84`
+- **ID range**: `1` to `89`
 - **Get this README**: `type=2, id=0`
 - **Get global README**: `type=0`
 
@@ -97,6 +97,11 @@ This folder contains one stub file per endpoint.
 | 82 | Real Estate Selected Prices |
 | 83 | Congressional Trades |
 | 84 | SEC Filings |
+| 85 | ASX Corporate Actions |
+| 86 | Historical Commodity Prices |
+| 87 | Insider Transactions (SEC Form 4) |
+| 88 | ETF Holdings (beta) |
+| 89 | ETF Held By (beta) |
 
 ## Endpoints
 
@@ -183,3 +188,5 @@ This folder contains one stub file per endpoint.
 - Real Estate Data API - Detailed Property Prices (real-estate-detailed-prices.md)
 - Real Estate Data API - Detailed Series Catalogue (real-estate-detailed-series.md)
 - SEC Filings API (sec-filings.md)
+- ETF Holdings API (beta) (etf-holdings.md)
+- ETF Held By API (beta) (etf-held-by.md)

@@ -27,8 +27,8 @@ There is no `fmt` parameter.
 
 ## Cost and plans
 
-10 API calls per request. Available on the Fundamentals Data Feed and All-In-One plans. The demo token is
-rejected here with 403.
+10 API calls per request. Available on the Fundamentals Data Feed and All-In-One plans. The demo token
+works for `VTI` only; other tickers return 403.
 
 ## Response (shape)
 
@@ -42,7 +42,7 @@ rejected here with 403.
     ]
   },
   "meta": { "total": 0, "offset": 0, "limit": 100 },
-  "links": { "next": "/api/etf/security/NVDA/held-by?page[offset]=100&page[limit]=100" }
+  "links": { "next": "/api/etf/security/NVDA/held-by?page%5Boffset%5D=100&page%5Blimit%5D=100" }
 }
 ```
 
@@ -53,7 +53,7 @@ rejected here with 403.
 ## Errors
 
 - 401: plain text `Unauthenticated`.
-- 403: plain text; the plan does not include the API, or the demo token was used.
+- 403: plain text; the plan does not include the API, or the demo token was used for a ticker other than `VTI`.
 - 404 JSON: an unknown ticker returns 404 without a `code`.
 - 422 JSON: `{"errors":{"page.limit":["The page.limit may not be greater than 5000."]}}`.
 - 429: rate limit of the plan.

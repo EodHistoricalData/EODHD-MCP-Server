@@ -380,7 +380,7 @@ def _serve_global_readme(fallback: bool = False) -> list:
 
 
 def register(mcp: FastMCP):
-    @mcp.tool(annotations=ToolAnnotations(title="Retrieve Resource Description", readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(title="Retrieve Resource Description", read_only_hint=True))
     async def retrieve_description_by_id(
         type: int | str | None = 0,
         id: int | str | None = None,
@@ -397,7 +397,7 @@ def register(mcp: FastMCP):
         Types:
           0 — Global README / help
           1 — Subscription plans (ids 1-7; id 0 = subscriptions README)
-          2 — Endpoint documentation (ids 1-84; id 0 = endpoints README)
+          2 — Endpoint documentation (ids 1-89; id 0 = endpoints README)
           3 — General reference (ids 1-28; id 0 = general README)
 
         Subscription plan pages (type=1):

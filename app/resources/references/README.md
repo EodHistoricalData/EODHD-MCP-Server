@@ -120,6 +120,10 @@ Call `retrieve_description_by_id` with a **type** and an **id** to retrieve a sp
 | 81 | Real Estate Detailed Series |
 | 82 | Real Estate Selected Prices |
 | 83 | Congressional Trades |
+| 84 | SEC Filings |
+| 85 | ASX Corporate Actions |
+| 86 | Historical Commodity Prices |
+| 87 | Insider Transactions (SEC Form 4) |
 | 88 | ETF Holdings (beta) |
 | 89 | ETF Held By (beta) |
 

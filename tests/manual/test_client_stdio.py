@@ -116,7 +116,7 @@ async def _run_suite(session: ClientSession) -> None:
 async def run_tests_stdio(cmdline: str) -> None:
     """
     cmdline: full command as ONE string, e.g.
-      "python -m entrypoints.server_stdio --apikey 68e1d0927848e6.45930006"
+      "python -m entrypoints.server_stdio --apikey YOUR_EODHD_API_KEY"
     """
     _load_test_modules()
 

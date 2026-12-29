@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 def register(mcp: FastMCP):
-    @mcp.tool(annotations=ToolAnnotations(title="ETF Holdings", readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(title="ETF Holdings", read_only_hint=True))
     async def get_etf_holdings(
         ticker: str,  # US-listed ETF ticker, e.g. VTI or VTI.US (the .US suffix is optional)
         api_token: str | None = None,  # per-call override
@@ -43,12 +43,12 @@ def register(mcp: FastMCP):
             - General (obj): Code, Type, Name, Exchange, Issuer, Fund_Type, Net_Assets (USD),
               Report_Date, Source ("nport"), Is_Complete (bool), Mapped_Weight_% (share of the
               fund weight whose positions have a ticker), Filed_Positions_Count
-            - Holdings (obj): positions keyed by "CODE.EXCHANGE" (treat keys as opaque; a position
-              without a ticker gets another key). Each: Code, Exchange, Name, Sector, Industry,
-              Country, Country_Code, Region, Assets_% (weight in percent, can be negative),
-              Shares, Value_USD, Contract_Code (set for options and other derivatives). For a fund
-              with no positions Holdings is an empty list instead of an object.
-            - Top_10_Holdings (obj): the ten largest positions, same shape as Holdings
+            - Holdings (list): all positions, largest weight first. Each: Code, Exchange, Name,
+              Sector, Industry, Country, Country_Code, Region, Assets_% (weight in percent, can be
+              negative), Shares, Value_USD, Contract_Code (set for options and other derivatives),
+              Asset_Category, Payoff_Profile, Maturity_Date, Coupon_Rate, Currency. Code and
+              Exchange are null for a position without a ticker.
+            - Top_10_Holdings (list): the ten largest positions, same shape as Holdings
             - Holdings_Count (int): number of entries in Holdings
             - Asset_Allocation (obj): Cash, Bond, Stock_US, Stock_non-US, Other; each with
               Long_%, Short_%, Net_Assets_%
@@ -61,7 +61,7 @@ def register(mcp: FastMCP):
             - 404 responses carry a code: FUND_NOT_FOUND (unknown ticker or renamed fund),
               NOT_COVERED (outside coverage, for example gold or bitcoin ETPs, ETNs, some small
               funds), NO_HOLDINGS_YET (known fund, no N-PORT filing yet).
-            - 403 means the plan does not include this API.
+            - 403 means the plan does not include this API, or the demo token was used for another ticker.
 
         Examples:
             "What does VTI hold?" → get_etf_holdings(ticker="VTI")

@@ -13,7 +13,7 @@
 
 Model Context Protocol (MCP) server for [EOD Historical Data](https://eodhd.com/) APIs.
 
-The current server exposes **88 MCP tools** across three transports — 85 are read-only; the three
+The current server exposes **95 MCP tools** across three transports — 92 are read-only; the three
 Praams report tools trigger provider-side report generation and email delivery, so they are annotated
 `readOnlyHint=False`:
 

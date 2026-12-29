@@ -16,7 +16,7 @@ MAX_PAGE_LIMIT = 5000
 
 
 def register(mcp: FastMCP):
-    @mcp.tool(annotations=ToolAnnotations(title="ETF Held By (funds holding a security)", readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(title="ETF Held By (funds holding a security)", read_only_hint=True))
     async def get_etf_held_by(
         ticker: str,  # the security that is looked up, e.g. NVDA or ASML.AS (not a fund)
         limit: int | str | None = None,  # page[limit]
@@ -32,7 +32,7 @@ def register(mcp: FastMCP):
         Beta API. Covers US-listed ETFs only, with positions from their latest SEC N-PORT filings.
         The ticker is the security, not a fund: US tickers ("NVDA", "XOM") and foreign tickers with
         an exchange suffix ("ASML.AS") are accepted. Costs 10 API calls per request. Requires the
-        Fundamentals Data Feed or All-In-One plan. The demo token is rejected here (403).
+        Fundamentals Data Feed or All-In-One plan. The demo token works for VTI only.
 
         To see what one ETF holds, use get_etf_holdings.
 
@@ -54,7 +54,7 @@ def register(mcp: FastMCP):
 
         Notes:
             - Unknown ticker returns 404 (without a code on this endpoint).
-            - 403 means the plan does not include this API, or the demo token was used.
+            - 403 means the plan does not include this API, or the demo token was used for another ticker.
             - limit above 5000 is rejected.
 
         Examples:
