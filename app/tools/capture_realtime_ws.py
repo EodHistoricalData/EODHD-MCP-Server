@@ -11,6 +11,7 @@ from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
+from app.api_client import _redact_url
 from app.config import get_api_key
 from app.input_formatter import sanitize_ticker
 from app.response_formatter import ResourceResponse, format_json_response
@@ -61,6 +62,11 @@ def _symbols_to_str(symbols: str | list[str]) -> str:
 
 
 def _format_connection_error(exc: Exception, uri: str, timeout_seconds: float) -> str:
+    """Whatever the reason says, the key from the URL stays out of the answer."""
+    return _redact_url(_describe_connection_error(exc, uri, timeout_seconds))
+
+
+def _describe_connection_error(exc: Exception, uri: str, timeout_seconds: float) -> str:
     host = urlparse(uri).hostname or "unknown host"
 
     if isinstance(exc, asyncio.TimeoutError):
