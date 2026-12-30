@@ -431,13 +431,15 @@ def _truncate_text(text: str | None, limit: int = 2000) -> str | None:
     The body is redacted as well: EODHD echoes the request URL back in its 404 page, so a
     raw body would carry the caller's key into the tool result and into every transcript
     that result lands in.
+
+    The cut comes first: the upstream sets the size, and masking megabytes would hold up the
+    event loop. A key that the cut splits is still masked, its name stands before it.
     """
     if not text:
         return None
-    text = _redact_url(text)
     if len(text) > limit:
-        return text[:limit] + "…"
-    return text
+        return _redact_url(text[:limit]) + "…"
+    return _redact_url(text)
 
 
 def _extract_api_error_details(response: httpx.Response) -> tuple[str | None, str | None, str | None]:
@@ -459,16 +461,11 @@ def _extract_api_error_details(response: httpx.Response) -> tuple[str | None, st
                 # Redacted like the raw body: EODHD answers a malformed request with
                 # {"message": "bad request URL: …?api_token=…"}, and this string ends up
                 # in the ToolError the agent reads.
-                return _redact_url(value.strip())
+                return _truncate_text(value.strip())
         return None
 
     error_code = _pick_str("code", "error_code", "errorCode", "type")
-    detail = _pick_str("errorMessage", "message", "detail", "description", "error_description")
-
-    if detail is None:
-        error_value = payload.get("error")
-        if isinstance(error_value, str) and error_value.strip():
-            detail = _redact_url(error_value.strip())
+    detail = _pick_str("errorMessage", "message", "detail", "description", "error_description", "error")
 
     return error_code, detail, response_text
 

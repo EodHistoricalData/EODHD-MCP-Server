@@ -5,6 +5,7 @@ rate limiting, token redaction, token resolution, HTTP methods."""
 import asyncio
 import logging
 import pathlib
+import socket
 import time
 from itertools import pairwise
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -12,6 +13,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 import respx
+from app import api_client
 from app.api_client import (
     _CREDENTIAL_LOGGERS,
     RETRY_DELAY_MAX,
@@ -23,11 +25,13 @@ from app.api_client import (
     _parse_retry_after,
     _redact_url,
     _resolve_eodhd_token_from_request,
+    _truncate_text,
     close_client,
     install_token_redaction,
     make_request,
     set_rate_limit,
 )
+from app.tools.capture_realtime_ws import _format_connection_error
 from httpx import Response
 
 # ---------------------------------------------------------------------------
@@ -658,6 +662,68 @@ class TestMakeRequestQuerySeparator:
         assert "/ust/yield-rates?" in called
 
 
+class TestLargeUpstreamBody:
+    """The upstream sets the size of its body, and masking runs on the event loop."""
+
+    KEY = "SECRET_TOKEN_CROSSING_THE_CUT"
+
+    @pytest.mark.asyncio
+    @respx.mock
+    @pytest.mark.parametrize(
+        "upstream",
+        [
+            Response(200, text="date,close\n" * 100_000),
+            Response(404, text="<p>not found</p>" * 100_000),
+            Response(503, text="<p>unavailable</p>" * 100_000),
+            Response(404, json={"message": "not found " * 100_000, "code": "x" * 1_000_000}),
+            Response(404, json={"error": "not found " * 100_000}),
+        ],
+        ids=["200 not JSON", "404 page", "503 page", "404 JSON message", "404 JSON error"],
+    )
+    async def test_only_the_part_that_is_kept_is_masked(self, monkeypatch, upstream):
+        masked = []
+        monkeypatch.setattr(api_client, "_redact_url", lambda text: masked.append(len(text)) or _redact_url(text))
+        respx.get(url__startswith="https://eodhd.com/").mock(return_value=upstream)
+
+        result = await make_request("https://eodhd.com/api/eod/AAPL.US?api_token=x", retry_enabled=False)
+
+        assert "error" in result
+        assert max(masked) <= 2001
+        assert len(repr(result)) < 10_000
+
+    @pytest.mark.parametrize("before", ["?", "&", "\\u0026", "%26"])
+    @pytest.mark.parametrize("name", ["api_token=", "api%5Ftoken=", "api_token%3D"])
+    def test_a_key_crossing_the_cut_does_not_show(self, before, name):
+        address = f"{before}{name}{self.KEY}&fmt=json"
+
+        for kept in range(len(address) + 1):
+            text = _truncate_text("-" * (2000 - kept) + address + "-" * 2000)
+
+            assert text.startswith("-" * (2000 - kept))
+            assert not any(part in text for part in ("S", self.KEY[-3:])), (kept, text[-60:])
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        RuntimeError,
+        OSError,
+        lambda text: OSError(5, text),
+        ConnectionResetError,
+        socket.gaierror,
+        lambda text: socket.gaierror(-2, text),
+    ],
+    ids=["any error", "OSError", "OSError with errno", "reset", "gaierror", "gaierror with errno"],
+)
+def test_a_failed_websocket_connection_does_not_show_the_key(failure):
+    uri = "wss://ws.eodhistoricaldata.com/ws/us?api_token=SECRET123"
+
+    message = _format_connection_error(failure(f"handshake failed for {uri}"), uri, 5.0)
+
+    assert "SECRET123" not in message
+    assert "handshake failed for wss://ws.eodhistoricaldata.com/ws/us?api_token=***" in message
+
+
 class TestSecretRedactionOnFailures:
     """The api_token must never reach the agent-visible payload or the logs."""
 
@@ -684,6 +750,25 @@ class TestSecretRedactionOnFailures:
     async def test_network_error_does_not_leak_token(self, caplog):
         result = await self._request(httpx.ConnectError("connection refused"), caplog)
         assert self.SECRET not in repr(result)
+        assert self.SECRET not in self._own_logs(caplog)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "failure",
+        [
+            Response(402, text="quota is spent: ?api_token=" + SECRET),
+            Response(429, text="slow down: ?api_token=" + SECRET),
+            httpx.ConnectError("cannot reach ?api_token=" + SECRET),
+            RuntimeError("unexpected failure on ?api_token=" + SECRET),
+        ],
+        ids=["402", "429", "network error", "unexpected error"],
+    )
+    async def test_a_failure_that_quotes_the_url_does_not_leak_token(self, caplog, failure):
+        result = await self._request([failure], caplog)
+
+        assert self.SECRET not in repr(result)
+        assert "api_token=***" in repr(result)
+        assert "api_token=***" in self._own_logs(caplog)
         assert self.SECRET not in self._own_logs(caplog)
 
     @pytest.mark.asyncio
